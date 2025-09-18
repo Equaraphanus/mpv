@@ -3762,6 +3762,10 @@ static int spawn_cursor(struct vo_wayland_state *wl)
 static void toggle_fullscreen(struct vo_wayland_state *wl)
 {
     bool specific_screen = wl->opts->fsscreen_id >= 0 || wl->opts->fsscreen_name;
+    if (wl->opts->force_window_position) {
+        xdg_toplevel_set_max_size(wl->xdg_toplevel, 0, 0);
+        xdg_toplevel_set_min_size(wl->xdg_toplevel, 0, 0);
+    }
     if (wl->opts->fullscreen && !specific_screen) {
         xdg_toplevel_set_fullscreen(wl->xdg_toplevel, NULL);
     } else if (wl->opts->fullscreen && specific_screen) {
@@ -4147,8 +4151,13 @@ void vo_wayland_handle_color(struct vo_wayland_state *wl)
 
 void vo_wayland_handle_scale(struct vo_wayland_state *wl)
 {
-    wp_viewport_set_destination(wl->viewport, lround(mp_rect_w(wl->geometry) / wl->scaling_factor),
-                                lround(mp_rect_h(wl->geometry) / wl->scaling_factor));
+    int w = lround(mp_rect_w(wl->geometry) / wl->scaling_factor);
+    int h = lround(mp_rect_h(wl->geometry) / wl->scaling_factor);
+    wp_viewport_set_destination(wl->viewport, w, h);
+    if (wl->opts->force_window_position && !wl->opts->fullscreen) {
+        xdg_toplevel_set_max_size(wl->xdg_toplevel, w, h);
+        xdg_toplevel_set_min_size(wl->xdg_toplevel, w, h);
+    }
 }
 
 bool vo_wayland_valid_format(struct vo_wayland_state *wl, uint32_t drm_format, uint64_t modifier)
